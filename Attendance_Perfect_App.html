@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Report Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --light: #f3f4f6;
+            --white: #ffffff;
+            --dark: #1f2937;
+            --gray: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        body {
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 50px 40px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: var(--dark);
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        .header p {
+            color: var(--gray);
+            font-size: 1.1em;
+        }
+
+        .upload-section {
+            background: white;
+            padding: 60px 40px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 30px;
+            border: 3px dashed var(--primary);
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-section:hover {
+            border-color: #2563eb;
+            background: #f0f7ff;
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(37, 99, 235, 0.2);
+        }
+
+        .upload-section.dragover {
+            border-color: #2563eb;
+            background: #eff6ff;
+            box-shadow: 0 20px 40px rgba(37, 99, 235, 0.3);
+        }
+
+        .upload-section h2 {
+            color: var(--dark);
+            font-size: 2em;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .upload-section p {
+            color: var(--gray);
+            margin-bottom: 20px;
+            font-size: 1.05em;
+        }
+
+        .upload-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px 50px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .upload-btn:hover {
+            background: #2563eb;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 60px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 5px solid var(--light);
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: var(--gray);
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        .dashboard {
+            display: none;
+        }
+
+        .dashboard.show {
+            display: block;
+        }
+
+        .course-selector {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .course-tabs {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .course-tab {
+            padding: 12px 25px;
+            border: 2px solid var(--border);
+            background: white;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 700;
+            transition: all 0.3s;
+            color: var(--dark);
+        }
+
+        .course-tab:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .course-tab.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .course-view {
+            display: none;
+        }
+
+        .course-view.active {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid var(--primary);
+        }
+
+        .stat-label {
+            color: var(--gray);
+            font-size: 0.85em;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            color: var(--primary);
+            font-size: 2.5em;
+            font-weight: 800;
+        }
+
+        .table-section {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .table-header {
+            background: #f9fafb;
+            padding: 25px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .table-header h3 {
+            color: var(--dark);
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .search-input {
+            padding: 12px 18px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95em;
+            max-width: 400px;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f3f4f6;
+        }
+
+        th {
+            padding: 18px 25px;
+            text-align: left;
+            font-weight: 700;
+            color: var(--dark);
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        td {
+            padding: 18px 25px;
+            color: var(--dark);
+            border-bottom: 1px solid var(--border);
+            font-weight: 500;
+        }
+
+        tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .number {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        .present {
+            color: var(--success);
+        }
+
+        .late {
+            color: var(--warning);
+        }
+
+        .absent {
+            color: var(--danger);
+        }
+
+        .percentage {
+            text-align: center;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 0.9em;
+            text-align: center;
+            min-width: 90px;
+        }
+
+        .badge-perfect {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-good {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-fair {
+            background: #fed7aa;
+            color: #92400e;
+        }
+
+        .badge-poor {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .download-section {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .download-section h3 {
+            color: var(--dark);
+            margin-bottom: 25px;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .download-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .download-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s;
+            font-size: 0.95em;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .download-btn:hover {
+            background: #059669;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .message {
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            font-weight: 600;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid var(--danger);
+            display: none !important;
+        }
+
+        .error.show {
+            display: block !important;
+        }
+
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid var(--success);
+            display: none !important;
+        }
+
+        .success.show {
+            display: block !important;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .upload-section {
+                padding: 30px 20px;
+            }
+
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+
+            .course-tabs {
+                flex-direction: column;
+            }
+
+            .course-tab {
+                width: 100%;
+            }
+
+            table {
+                font-size: 0.85em;
+            }
+
+            th, td {
+                padding: 12px;
+            }
+
+            .download-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Attendance Report Dashboard</h1>
+            <p>Transform raw attendance data into professional reports</p>
+        </div>
+
+        <div class="error message" id="errorMsg"></div>
+        <div class="success message" id="successMsg"></div>
+
+        <div class="upload-section" id="uploadSection" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" onclick="document.getElementById('fileInput').click()">
+            <h2>📁 Upload Attendance Data</h2>
+            <p>Drag your CSV file here or click to browse</p>
+            <input type="file" id="fileInput" accept=".csv" onchange="handleFileSelect(event)">
+            <button type="button" class="upload-btn">Choose CSV File</button>
+            <p style="margin-top: 15px; color: var(--gray); font-size: 0.9em;">Expected columns: Course Name, Student Name, Student Status, Date</p>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing attendance data...</p>
+        </div>
+
+        <div class="dashboard" id="dashboard">
+            <div class="course-selector">
+                <div class="course-tabs" id="courseTabs"></div>
+            </div>
+
+            <div id="courseViews"></div>
+
+            <div class="download-section">
+                <h3>📥 Download Reports</h3>
+                <div class="download-buttons">
+                    <button type="button" class="download-btn" onclick="downloadCurrentCSV()">📊 Current Course CSV</button>
+                    <button type="button" class="download-btn" onclick="downloadAllCSV()">📊 All Courses CSV</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let attendanceData = {};
+        let currentCourse = null;
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('uploadSection').classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            document.getElementById('uploadSection').classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            document.getElementById('uploadSection').classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                processFile(e.dataTransfer.files[0]);
+            }
+        }
+
+        function handleFileSelect(event) {
+            if (event.target.files.length > 0) {
+                processFile(event.target.files[0]);
+            }
+        }
+
+        function processFile(file) {
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('errorMsg').classList.remove('show');
+            document.getElementById('dashboard').classList.remove('show');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const csv = e.target.result;
+                    const lines = csv.split('\n');
+                    const headers = lines[0].split(',').map(h => h.trim());
+
+                    const courseIdx = headers.indexOf('Course Name');
+                    const nameIdx = headers.indexOf('Student Name');
+                    const statusIdx = headers.indexOf('Student Status');
+                    const dateIdx = headers.indexOf('Date');
+
+                    if (courseIdx === -1 || nameIdx === -1 || statusIdx === -1) {
+                        throw new Error('Missing required columns: Course Name, Student Name, Student Status');
+                    }
+
+                    attendanceData = {};
+
+                    for (let i = 1; i < lines.length; i++) {
+                        if (!lines[i].trim()) continue;
+
+                        const values = lines[i].split(',').map(v => v.trim());
+                        const course = values[courseIdx];
+                        const name = values[nameIdx];
+                        const status = values[statusIdx];
+
+                        if (!course || !name) continue;
+
+                        if (!attendanceData[course]) {
+                            attendanceData[course] = {};
+                        }
+
+                        if (!attendanceData[course][name]) {
+                            attendanceData[course][name] = {
+                                present: 0,
+                                late: 0,
+                                absent: 0,
+                                dates: new Set()
+                            };
+                        }
+
+                        if (status === 'Present') {
+                            attendanceData[course][name].present++;
+                        } else if (status === 'Late') {
+                            attendanceData[course][name].late++;
+                        } else if (status === 'Absent') {
+                            attendanceData[course][name].absent++;
+                        }
+
+                        if (dateIdx !== -1 && values[dateIdx]) {
+                            attendanceData[course][name].dates.add(values[dateIdx]);
+                        }
+                    }
+
+                    // Convert to final format
+                    const finalData = {};
+                    Object.keys(attendanceData).forEach(course => {
+                        finalData[course] = [];
+                        Object.keys(attendanceData[course]).forEach(name => {
+                            const student = attendanceData[course][name];
+                            const attended = student.present + student.late;
+                            const sessions = attended + student.absent;
+                            const percent = sessions > 0 ? ((attended / sessions) * 100).toFixed(1) : 0;
+
+                            finalData[course].push({
+                                name: name,
+                                present: student.present,
+                                late: student.late,
+                                absent: student.absent,
+                                attended: attended,
+                                sessions: sessions,
+                                percent: parseFloat(percent)
+                            });
+                        });
+                        finalData[course].sort((a, b) => b.attended - a.attended);
+                    });
+
+                    attendanceData = finalData;
+                    displayDashboard();
+                    document.getElementById('loading').classList.remove('show');
+                    document.getElementById('dashboard').classList.add('show');
+                    showSuccess('✅ File processed successfully!');
+
+                } catch (error) {
+                    showError('❌ Error: ' + error.message);
+                    document.getElementById('loading').classList.remove('show');
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function displayDashboard() {
+            const courses = Object.keys(attendanceData);
+            const tabsDiv = document.getElementById('courseTabs');
+            const viewsDiv = document.getElementById('courseViews');
+
+            tabsDiv.innerHTML = '';
+            viewsDiv.innerHTML = '';
+
+            courses.forEach((course, idx) => {
+                const tab = document.createElement('button');
+                tab.type = 'button';
+                tab.className = 'course-tab' + (idx === 0 ? ' active' : '');
+                tab.textContent = course;
+                tab.onclick = () => switchCourse(course);
+                tabsDiv.appendChild(tab);
+
+                const view = document.createElement('div');
+                view.className = 'course-view' + (idx === 0 ? ' active' : '');
+                view.id = 'course_' + course.replace(/\W/g, '_');
+                view.innerHTML = generateCourseView(course);
+                viewsDiv.appendChild(view);
+            });
+
+            if (courses.length > 0) {
+                currentCourse = courses[0];
+            }
+        }
+
+        function generateCourseView(course) {
+            const students = attendanceData[course];
+            const totalPresent = students.reduce((sum, s) => sum + s.present, 0);
+            const totalLate = students.reduce((sum, s) => sum + s.late, 0);
+            const totalAbsent = students.reduce((sum, s) => sum + s.absent, 0);
+            const perfect = students.filter(s => s.percent === 100).length;
+            const never = students.filter(s => s.attended === 0).length;
+
+            let html = `
+                <div style="padding: 30px;">
+                    <div class="stats-container">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Students</div>
+                            <div class="stat-value">${students.length}</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: var(--success);">
+                            <div class="stat-label">Total Present</div>
+                            <div class="stat-value" style="color: var(--success);">${totalPresent}</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: var(--warning);">
+                            <div class="stat-label">Total Late</div>
+                            <div class="stat-value" style="color: var(--warning);">${totalLate}</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: var(--danger);">
+                            <div class="stat-label">Total Absent</div>
+                            <div class="stat-value" style="color: var(--danger);">${totalAbsent}</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: var(--success);">
+                            <div class="stat-label">Perfect Attendance</div>
+                            <div class="stat-value" style="color: var(--success);">${perfect}</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: var(--danger);">
+                            <div class="stat-label">Never Attended</div>
+                            <div class="stat-value" style="color: var(--danger);">${never}</div>
+                        </div>
+                    </div>
+
+                    <div class="table-section">
+                        <div class="table-header">
+                            <h3>${course}</h3>
+                            <input type="text" class="search-input" placeholder="🔍 Search student..." onkeyup="filterTable(this, '${course}')">
+                        </div>
+                        <table data-course="${course}">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Student Name</th>
+                                    <th>Present</th>
+                                    <th>Late</th>
+                                    <th>Absent</th>
+                                    <th>Attended</th>
+                                    <th>Sessions</th>
+                                    <th>Attendance %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            students.forEach((student, idx) => {
+                const percent = student.percent;
+                let badgeClass = 'badge-perfect';
+                if (percent < 100 && percent >= 80) badgeClass = 'badge-good';
+                else if (percent < 80 && percent >= 60) badgeClass = 'badge-fair';
+                else if (percent < 60) badgeClass = 'badge-poor';
+
+                html += `
+                    <tr>
+                        <td class="number">${idx + 1}</td>
+                        <td><strong>${student.name}</strong></td>
+                        <td class="number present">${student.present}</td>
+                        <td class="number late">${student.late}</td>
+                        <td class="number absent">${student.absent}</td>
+                        <td class="number present"><strong>${student.attended}</strong></td>
+                        <td class="number">${student.sessions}</td>
+                        <td class="percentage">
+                            <span class="badge ${badgeClass}">${student.percent}%</span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            return html;
+        }
+
+        function switchCourse(course) {
+            document.querySelectorAll('.course-view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.course-tab').forEach(t => t.classList.remove('active'));
+
+            document.getElementById('course_' + course.replace(/\W/g, '_')).classList.add('active');
+            event.target.classList.add('active');
+            currentCourse = course;
+        }
+
+        function filterTable(input, course) {
+            const filter = input.value.toLowerCase();
+            const table = document.querySelector(`[data-course="${course}"]`);
+            table.querySelectorAll('tbody tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+            });
+        }
+
+        function downloadCurrentCSV() {
+            if (!currentCourse) return;
+
+            let csv = currentCourse + '\n';
+            csv += '#,Student Name,Present,Late,Absent,Attended,Sessions,Attendance %\n';
+
+            attendanceData[currentCourse].forEach((student, idx) => {
+                csv += `${idx + 1},"${student.name}",${student.present},${student.late},${student.absent},${student.attended},${student.sessions},${student.percent}%\n`;
+            });
+
+            downloadFile(csv, `${currentCourse.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`);
+            showSuccess('✅ CSV downloaded!');
+        }
+
+        function downloadAllCSV() {
+            let csv = '';
+
+            Object.keys(attendanceData).forEach((course, idx) => {
+                if (idx > 0) csv += '\n\n';
+                csv += course + '\n';
+                csv += '#,Student Name,Present,Late,Absent,Attended,Sessions,Attendance %\n';
+
+                attendanceData[course].forEach((student, sIdx) => {
+                    csv += `${sIdx + 1},"${student.name}",${student.present},${student.late},${student.absent},${student.attended},${student.sessions},${student.percent}%\n`;
+                });
+            });
+
+            downloadFile(csv, `Attendance_Report_${new Date().toISOString().split('T')[0]}.csv`);
+            showSuccess('✅ All courses CSV downloaded!');
+        }
+
+        function downloadFile(content, filename) {
+            const blob = new Blob([content], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 5000);
+        }
+
+        function showSuccess(msg) {
+            const el = document.getElementById('successMsg');
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
